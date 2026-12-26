@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>근무 만들기</title>
+<link rel="stylesheet" href="vendor/pretendard/pretendard.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="make">
+<div class="page">
+  <header>
+    <div class="top">
+      <a class="home-link" href="index.html">← 메인</a>
+      <h1>근무 만들기</h1>
+      <span class="save-state" id="week-info"></span>
+      <div class="top-actions">
+        <a class="view-btn" href="schedule.html">타임블록 보기</a>
+        <a class="view-btn" href="schedule.html#excel">엑셀표 보기</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="mk-sec">
+    <table class="sh-set" id="sh-set">
+      <thead><tr><th></th><th>오픈 출근</th><th>인원</th><th>마감 출근</th><th>인원</th></tr></thead>
+      <tbody>
+        <tr data-k="weekday"><th>평일 <small>월~금</small></th>
+          <td><input class="dlg-in t" data-f="open"></td><td><input class="dlg-in n" data-f="openCount" type="number" min="0" max="50"> 명</td>
+          <td><input class="dlg-in t" data-f="close"></td><td><input class="dlg-in n" data-f="closeCount" type="number" min="0" max="50"> 명</td>
+</tr>
+        <tr data-k="weekend"><th class="we">주말 <small>토·일</small></th>
+          <td><input class="dlg-in t" data-f="open"></td><td><input class="dlg-in n" data-f="openCount" type="number" min="0" max="50"> 명</td>
+          <td><input class="dlg-in t" data-f="close"></td><td><input class="dlg-in n" data-f="closeCount" type="number" min="0" max="50"> 명</td>
+</tr>
+      </tbody>
+    </table>
+    <table class="sh-set sh-max" id="sh-max">
+      <thead><tr><th></th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th class="we">토</th><th class="we">일</th></tr></thead>
+      <tbody>
+        <tr><th>최대 인원 <small>하루</small></th>
+          <td><input class="dlg-in n" data-wd="1" type="number" min="0" max="50" placeholder="-"></td>
+          <td><input class="dlg-in n" data-wd="2" type="number" min="0" max="50" placeholder="-"></td>
+          <td><input class="dlg-in n" data-wd="3" type="number" min="0" max="50" placeholder="-"></td>
+          <td><input class="dlg-in n" data-wd="4" type="number" min="0" max="50" placeholder="-"></td>
+          <td><input class="dlg-in n" data-wd="5" type="number" min="0" max="50" placeholder="-"></td>
+          <td><input class="dlg-in n" data-wd="6" type="number" min="0" max="50" placeholder="-"></td>
+          <td><input class="dlg-in n" data-wd="0" type="number" min="0" max="50" placeholder="-"></td>
+</tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="mk-modes">
+    <div class="mk-mode">
+      <div class="mk-period">
+        <button type="button" class="tool-btn" id="wk-prev" aria-label="이전 주">‹</button>
+        <b id="wk-label"></b>
+        <button type="button" class="tool-btn" id="wk-next" aria-label="다음 주">›</button>
+      </div>
+      <button type="button" class="primary-btn big" id="make-week">1주일 근무표 만들기</button>
+    </div>
+    <div class="mk-mode">
+      <div class="mk-period">
+        <button type="button" class="tool-btn" id="mo-prev" aria-label="이전 달">‹</button>
+        <b id="mo-label"></b>
+        <button type="button" class="tool-btn" id="mo-next" aria-label="다음 달">›</button>
+      </div>
+      <button type="button" class="primary-btn big" id="make-month">1달 근무표 만들기</button>
+    </div>
+  </section>
+  <div class="mk-restore"><button type="button" class="tool-btn" id="restore-btn" hidden>적용 전으로 되돌리기</button></div>
+
+  <section class="mk-result" id="result" hidden>
+    <div class="mk-summary" id="summary"></div>
+    <ul class="mk-issues" id="issues"></ul>
+    <div class="mk-scroll"><table class="xl mk-xl" id="preview"></table></div>
+    <div class="mk-actions">
+      <button type="button" class="tool-btn" id="remake-btn">다시 만들기</button>
+      <button type="button" class="primary-btn" id="apply-btn">근무표에 적용</button>
+    </div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/schedule-data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/planner.js"></script>
+<script src="js/ask.js"></script>
+<script src="js/make.js"></script>
+</body>
+</html>

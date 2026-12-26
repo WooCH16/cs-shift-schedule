@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>직원 근무 만들기</title>
+<link rel="stylesheet" href="vendor/pretendard/pretendard.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/three.css">
+</head>
+<body class="three">
+<div class="page">
+  <header>
+    <div class="top">
+      <a class="home-link" id="home" href="index.html">← 메인</a>
+      <span class="week-nav"><button type="button" id="mo-prev" aria-label="이전 달">‹</button><span class="tag" id="mo-label"></span><button type="button" id="mo-next" aria-label="다음 달">›</button></span>
+      <h1>직원 근무 만들기</h1>
+      <div class="top-actions">
+        <button type="button" class="view-btn" id="view-btn" aria-pressed="false">근무표</button>
+        <button type="button" class="view-btn t3-dl" id="dl-btn">다운로드</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="t3-input">
+    <div>
+      <h2>전월 마지막 7일</h2>
+      <table class="t3-prev" id="prev"></table>
+    </div>
+    <div class="t3-off">
+      <h2>지정 휴무</h2>
+      <div class="t3-row">
+        <select class="dlg-in" id="off-date" aria-label="휴무 날짜"></select>
+        <select class="dlg-in" id="off-who" aria-label="휴무 근무자"></select>
+        <button type="button" class="tool-btn" id="off-add">추가</button>
+      </div>
+      <ul class="t3-chips" id="offs"></ul>
+      <ul class="t3-chips" id="fixed"></ul>
+      <div class="t3-row t3-go">
+        <button type="button" class="tool-btn" id="paste-btn">양식 붙여넣기</button>
+        <button type="button" class="tool-btn" id="remake-btn" hidden></button>
+        <button type="button" class="primary-btn big" id="make-btn">근무표 만들기</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="t3-report" id="report" hidden></section>
+  <section id="view"></section>
+</div>
+
+<dialog class="ask-dlg t3-paste" id="paste-dlg">
+  <form method="dialog" class="ask-form">
+    <h2>양식 붙여넣기</h2>
+    <textarea id="paste-text" class="dlg-in" rows="16" spellcheck="false" placeholder="- 대상 월: 2027년 2월&#10;- 근무자: 근무자 A, 근무자 B, 근무자 C&#10;- 전월 마지막 7일 근무 (A / B / C)&#10;  1/25(월) Day / X / Night&#10;  …&#10;- 지정 휴무: 없음"></textarea>
+    <p class="t3-err" id="paste-err"></p>
+    <div class="ask-foot">
+      <button type="submit" value="no" class="tool-btn" formnovalidate>취소</button>
+      <button type="button" class="primary-btn" id="paste-ok">채우기</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/schedule-data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ask.js"></script>
+<script src="js/excel-export.js"></script>
+<script src="js/three-planner.js"></script>
+<script src="js/three-excel.js"></script>
+<script src="js/three.js"></script>
+</body>
+</html>

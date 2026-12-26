@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/*
+!build/icon.png
+!build/icon.ico
+# 개인 데이터
+*데이터*.json
+*.xlsx
+*.log
+names*.txt

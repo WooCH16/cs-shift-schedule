@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>근무자 관리</title>
+<link rel="stylesheet" href="vendor/pretendard/pretendard.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="staff">
+<div class="page">
+  <header>
+    <div class="top">
+      <a class="home-link" href="index.html">← 메인</a>
+      <h1>근무자 관리</h1>
+      <span class="save-state" id="save-state"></span>
+      <div class="top-actions">
+        <button type="button" class="tool-btn" id="undo-btn" title="되돌리기 (Ctrl+Z)">↶ 되돌리기</button>
+        <button type="button" class="tool-btn" id="redo-btn" title="다시 하기 (Ctrl+Y)">↷ 다시 하기</button>
+        <a class="view-btn" href="schedule.html">타임블록 보기</a>
+        <a class="view-btn" href="schedule.html#excel">엑셀표 보기</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="staff-toolbar">
+    <div class="tb-group">
+      <button type="button" class="primary-btn" id="add-btn">+ 근무자 추가</button>
+      <input type="search" class="tb-input" id="search" placeholder="이름 검색">
+    </div>
+    <div class="tb-group">
+      <label class="tb-label">주차 이름 <input type="text" class="tb-input" id="week-label"></label>
+      <label class="tb-label">주 시작일 <input type="date" class="tb-input" id="week-start"></label>
+    </div>
+    <div class="tb-group">
+      <button type="button" class="tool-btn" id="export-btn">백업 내보내기</button>
+      <button type="button" class="tool-btn" id="import-btn">백업 불러오기</button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+      <button type="button" class="tool-btn danger" id="reset-btn">모두 지우기</button>
+    </div>
+  </section>
+
+  <p class="staff-help">
+    이름을 누르면 그 사람의 <b>상세 정보</b>(기본 정보 · 근무 한도 · 불가능 날짜 · 가능 시간대 · 메모)를 적을 수 있습니다.
+    이름을 끌어서 순서를 바꿀 수 있고, <b>선임 · 일반 · 단기 미소지기</b>로 나뉘어 보이고, 엑셀표에서도 이 분류마다 굵은 선이 그어집니다. 다른 분류 사이로 끌어다 놓으면 그 분류로 바뀝니다.
+  </p>
+
+  <div class="name-list" id="name-list"></div>
+  <p class="staff-empty" id="empty" hidden>근무자가 없습니다. <b>+ 근무자 추가</b>를 눌러 시작하세요.</p>
+</div>
+
+<dialog class="cond-dlg emp-dlg" id="emp-dlg">
+  <form method="dialog" class="cond-form" id="emp-form">
+    <header class="cond-head">
+      <h2 id="emp-title"></h2>
+      <span class="dirty-mark" id="emp-dirty" hidden>저장 안 됨</span>
+      <button type="button" class="cond-x" id="emp-close" title="닫기 (Esc)">✕</button>
+    </header>
+
+    <div class="emp-cols">
+      <div class="emp-col">
+        <section class="cond-sec">
+          <h3>기본 정보</h3>
+          <div class="field-grid">
+            <label class="fld">이름 <input class="dlg-in" id="f-name" autocomplete="off" spellcheck="false"></label>
+            <label class="fld">입사일 <input class="dlg-in" id="f-hired" type="date" title="눌러서 날짜 고르기"></label>
+            <label class="fld">분류 <select class="dlg-in" id="f-group"></select></label>
+          </div>
+        </section>
+
+        <section class="cond-sec">
+          <div class="cond-sec-head">
+            <h3>근무 한도</h3>
+          </div>
+          <div class="field-grid rules">
+            <label class="fld">주 근무일 <span><input class="dlg-in num" data-rule="weekDays" type="number" min="0" max="7" step="1"> 일</span></label>
+            <label class="fld">하루 근무 시간 <span><input class="dlg-in num" data-rule="dayHours" type="number" min="1" max="16" step="0.5"> 시간</span></label>
+          </div>
+        </section>
+
+        <section class="cond-sec">
+          <div class="cond-sec-head">
+            <h3>불가능 날짜</h3>
+          </div>
+          <div class="month-nav">
+            <button type="button" class="row-btn" id="off-prev" title="이전 달">◀</button>
+            <b id="off-month"></b>
+            <button type="button" class="row-btn" id="off-next" title="다음 달">▶</button>
+            <span class="cond-hint">누르면 불가 · 끌면 기간</span>
+          </div>
+          <div class="off-cal" id="off-cal"></div>
+          <div class="off-input">
+            <input class="dlg-in off-text" id="off-text" autocomplete="off" placeholder="직접 입력 — 예: 15 병원, 20~24 가족 여행">
+            <button type="button" class="tool-btn" id="off-add">등록</button>
+          </div>
+          <div class="off-tags" id="off-tags"></div>
+        </section>
+      </div>
+
+      <div class="emp-col">
+        <section class="cond-sec">
+          <div class="cond-sec-head">
+            <h3>요일별 가능 시간대</h3>
+          </div>
+          <div class="cond-week" id="cond-week"></div>
+        </section>
+
+        <section class="cond-sec">
+          <h3>메모</h3>
+          <textarea class="cond-note" id="cond-note" rows="3" placeholder="예: 화요일은 수업 끝나고 18시 이후만, 시험 기간 12/15~12/19"></textarea>
+        </section>
+      </div>
+    </div>
+
+    <footer class="cond-foot">
+      <button type="button" class="tool-btn" id="emp-copy" title="저장된 내용으로 이 근무자를 복사해 추가">복제</button>
+      <button type="button" class="tool-btn danger" id="emp-delete">삭제</button>
+      <span class="cond-err" id="cond-err"></span>
+      <button type="button" class="tool-btn" id="emp-cancel">취소</button>
+      <button type="button" class="primary-btn" id="emp-save">저장</button>
+    </footer>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/schedule-data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ask.js"></script>
+<script src="js/staff.js"></script>
+</body>
+</html>

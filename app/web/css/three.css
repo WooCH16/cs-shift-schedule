@@ -1,0 +1,76 @@
+/* 직원 근무 만들기 */
+.three h2 { font-size: 13px; font-weight: 800; color: var(--sub); margin-bottom: 8px; }
+.three .t3-dl { color: #fff; background: var(--blue); }
+.three .t3-dl:hover { background: var(--blue-dark); }
+.three .view-btn:disabled { opacity: .4; cursor: default; }
+.t3-input { margin-top: 18px; display: flex; gap: 36px; align-items: flex-start; border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; width: fit-content; }
+.t3-prev { border-collapse: collapse; font-size: 13px; }
+.t3-prev th, .t3-prev td { padding: 2px 3px; text-align: center; font-weight: 700; }
+.t3-prev .sat { color: #1d4ed8; } .t3-prev .sun { color: #dc2626; }
+.t3-prev input { width: 74px; }
+.t3-prev .role { color: var(--sub); text-align: right; white-space: nowrap; }
+.t3-prev select { width: 74px; }
+.t3-prev select:disabled { background: #f6f7f9; color: var(--sub); opacity: 1; }
+.t3-off { width: 390px; align-self: stretch; display: flex; flex-direction: column; }
+.t3-row { display: flex; gap: 6px; align-items: center; }
+.t3-row select { flex: 1; min-width: 0; }
+.t3-go { margin-top: auto; padding-top: 14px; justify-content: flex-end; }
+.t3-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 13px; }
+.t3-chips li { border: 1px solid var(--border); border-radius: 7px; padding: 3px 4px 3px 9px; display: flex; align-items: center; gap: 4px; }
+.t3-chips button { border: none; background: none; font: inherit; color: var(--sub); cursor: pointer; padding: 2px 5px; }
+.t3-chips button:hover { color: #e0322b; }
+
+.t3-report { margin-top: 16px; border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; font-size: 14px; }
+.t3-report[hidden] { display: none; }
+.t3-report .line { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.t3-report .good { color: #2f8a2f; font-weight: 800; }
+.t3-report .bad { color: #c4271f; font-weight: 800; }
+.t3-report ul { margin: 8px 0 0 18px; font-size: 13px; line-height: 1.7; }
+.t3-report .acts { display: flex; gap: 8px; margin-left: auto; }
+.t3-diff { margin-top: 12px; border-collapse: collapse; font-size: 13px; }
+.t3-diff th, .t3-diff td { border: 1px solid var(--border); padding: 4px 12px; text-align: center; }
+.t3-diff th { background: #f3f4f6; }
+.t3-diff-box { max-height: 260px; overflow: auto; }
+
+.t3-title { margin: 22px 0 0 24px; width: 648px; height: 44px; font-size: 18pt; font-weight: 800; text-align: center; line-height: 44px; }
+.t3-legend { margin-left: 88px; display: flex; font-size: 13px; }
+.t3-legend span { width: 72px; height: 30px; line-height: 30px; text-align: center; }
+.t3-legend span:first-child { width: 80px; font-weight: 700; }
+.t3-cal, .t3-sum { border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.t3-cal { margin: 10px 0 0 24px; width: 648px; }
+.t3-cal th, .t3-cal td, .t3-sum th, .t3-sum td { height: 30px; padding: 0; text-align: center; vertical-align: middle; border: 1px solid #d9d9d9; }
+.t3-cal thead th, .t3-sum thead th { background: #434343; color: #fff; font-weight: 700; }
+.t3-cal thead th.sat { background: #2563eb; } .t3-cal thead th.sun { background: #dc2626; }
+.t3-cal thead, .t3-cal tbody, .t3-sum { border: 2px solid #999; }
+.t3-cal .date td { background: #f3f3f3; font-weight: 700; }
+.t3-cal .date .sat { color: #1d4ed8; } .t3-cal .date .sun { color: #dc2626; }
+.t3-cal .wk { font-weight: 700; background: #fff; border-right-color: #999; }
+.t3-cal .out { opacity: .5; }
+.t3-cal td.empty { background: #eee; }
+.k-Day { background: #fef9c3; color: #854d0e; font-weight: 700; }
+.k-Night { background: #ede9fe; color: #5b21b6; font-weight: 700; }
+.k-Middle { background: #cffafe; color: #155e75; font-weight: 700; }
+.k-X { color: #9ca3af; }
+.three td.viol { box-shadow: inset 0 0 0 2px #e0322b; }
+.three td.chg { box-shadow: inset 0 0 0 2px var(--blue); }
+.t3-sel { appearance: none; border: none; background: transparent; font: inherit; color: inherit; width: 100%; height: 100%; min-height: 28px; text-align: center; text-align-last: center; cursor: pointer; }
+.t3-sel:hover { background: rgba(47, 115, 240, .1); }
+.t3-sel:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.t3-sel option { background: #fff; color: #000; font-weight: 400; }
+.t3-below { display: flex; gap: 72px; margin: 30px 0 0 24px; align-items: flex-start; }
+.t3-sum { width: 320px; }
+.t3-sum td:first-child { font-weight: 700; }
+.t3-rules h2 { color: var(--text); font-size: 14px; }
+.t3-rules li { list-style: none; font-size: 13px; line-height: 1.8; }
+.t3-rules li::before { content: "• "; }
+
+.t3-list { margin: 20px 0 0 24px; border-collapse: collapse; table-layout: fixed; font-size: 13px; width: 544px; }
+.t3-list th, .t3-list td { border: 1px solid #d9d9d9; height: 28px; padding: 0; text-align: center; }
+.t3-list th { background: #f3f3f3; font-weight: 700; }
+.t3-list .k-Day { background: #fff59d; } .t3-list .k-Night { background: #ce93d8; color: #3b0764; }
+.t3-list .k-Middle { background: #80cbc4; color: #064e3b; } .t3-list .k-X { background: #eee; color: #4b5563; }
+.t3-list .ng { color: #c4271f; font-weight: 800; }
+.t3-none { margin: 40px 24px; color: var(--sub); font-size: 14px; }
+.t3-paste { width: min(560px, 92vw); }
+.t3-paste textarea { width: 100%; font-size: 13px; line-height: 1.6; resize: vertical; }
+.t3-err { color: #c4271f; font-size: 13px; line-height: 1.6; white-space: pre-line; margin-top: 6px; }

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS 근무자 주간 맞교대 타임블록 스케줄표</title>
+<link rel="stylesheet" href="vendor/pretendard/pretendard.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="top">
+      <a class="home-link" href="index.html">← 메인</a>
+      <span class="week-nav"><button type="button" id="week-prev" aria-label="이전 주">‹</button><span class="tag" id="draft"></span><button type="button" id="week-next" aria-label="다음 주">›</button></span>
+      <h1 id="title">CS 근무자 주간 맞교대 타임블록 스케줄표</h1>
+      <button type="button" class="view-btn" id="view-toggle" aria-pressed="false">엑셀표</button>
+      <button type="button" class="view-btn undo-btn" id="undo-btn" disabled>되돌리기</button>
+      <button type="button" class="view-btn dl-btn" id="download-btn">다운로드</button>
+    </div>
+    <div class="meta">
+      <div class="info" id="info"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </header>
+
+  <section class="schedule">
+    <div class="axis" id="axis"></div>
+    <div class="board-scroll">
+      <div class="board" id="board"></div>
+    </div>
+  </section>
+
+  <section class="excel" id="excel"></section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 순서 중요: 데이터 → 가공 → 그리기 (file:// 로 열어도 되도록 모듈 대신 일반 스크립트) -->
+<script src="js/schedule-data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/planner.js"></script>
+<script src="js/schedule.js"></script>
+<script src="js/excel-export.js"></script>
+<script src="js/ask.js"></script>
+<script src="js/render.js"></script>
+<script src="js/excel-edit.js"></script>
+</body>
+</html>
