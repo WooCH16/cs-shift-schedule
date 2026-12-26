@@ -134,6 +134,11 @@ body.view-excel .excel { display: block; }
 /* 본문 줄 사이 = 점선 */
 .xl tbody td { border-top: 1px dotted #b5b5b5; border-bottom: 1px dotted #b5b5b5; }
 .xl tbody td.no, .xl tbody td.name, .xl tbody td.hired { border-right: 1px solid #000; }
+.xl tr.staff td { height: 30px; border-top: 1px solid #000; border-bottom: 1px solid #000; }
+.xl tbody td.role { border-right: 1px solid #000; }
+.xl td.s-night { background: #ffeb9c; color: #9c5700; }
+.xl td.s-day { color: #4472c4; font-weight: 700; }
+.xl tr.staff + tr.section td { border-top: 2px solid #000; }
 .xl tr.section td { border-top: 1px solid #000; border-bottom: 2px solid #000; }
 .xl tr.grp-start td { border-top: 2px solid #000; }
 .xl tbody tr:last-child td { border-bottom: 2px solid #000; }

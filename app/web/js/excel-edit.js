@@ -5,7 +5,7 @@
    저장할 때마다 저장본을 새로 읽어 그 사람의 그 날짜만 바꾼다 (다른 창에서 고친 내용을 덮지 않게). */
 (function () {
   const Store = window.ScheduleStore, P = window.ShiftPlanner, View = window.ScheduleView;
-  const box = document.getElementById("excel");
+  const box = document.getElementById("excel-view");
   const undoBtn = document.getElementById("undo-btn");
   const LATEST = 30 * 60;        // 퇴근은 30:00(다음 날 6시)까지
   const OVERNIGHT_MAX = 16 * 60; // '1:00' 을 다음 날 새벽으로 읽어 줄 때의 최대 근무 길이
@@ -49,8 +49,12 @@
     return { shift: { in: fmt(start), out: fmt(end) } };
   }
 
+  const Staff = window.StaffShifts;
+  const find = (id, date) => (Staff.isStaff(id) ? Staff.get(id, date) : Store.load().employees.find(x => x.id === id));
+
   /* 저장: 그 사람의 그 날짜만 바꾼다 */
   function write(id, date, shift) {
+    if (Staff.isStaff(id)) { Staff.set(id, date, shift); return; }
     const d = Store.load(), e = d.employees.find(x => x.id === id);
     if (!e) throw new Error("근무자를 찾을 수 없어요");
     if (shift) e.shifts[date] = shift; else delete e.shifts[date];
@@ -64,7 +68,7 @@
     const u = undoStack.pop();
     showUndo();
     if (!u) return;
-    const e = Store.load().employees.find(x => x.id === u.id);
+    const e = find(u.id, u.date);
     if (!e || !same(e.shifts[u.date], u.after)) { toast("다른 곳에서 바뀐 칸이라 되돌리지 않았어요"); return; }
     try { write(u.id, u.date, u.before); } catch (err) { undoStack.push(u); showUndo(); toast(err.message); return; }
     await View.refresh();
@@ -105,7 +109,7 @@
     if (!ed) return true;
     const { id, date, f, first, input } = ed;
     if (input.value.trim() === first) { close(); return true; }
-    const e = Store.load().employees.find(x => x.id === id);
+    const e = find(id, date);
     const before = (e && e.shifts[date]) || null;
     const r = e ? nextShift(e, before, f, input.value) : { error: "근무자를 찾을 수 없어요" };
     if (!r.error && !same(before, r.shift)) {
@@ -136,11 +140,17 @@
   /* 지금 칸에서 옆(dx)·아래(dy)로 떨어진 칸. 줄 끝에서 옆으로 가면 다음 줄로 */
   function neighbor(dx, dy) {
     const rows = [...box.querySelectorAll("tr[data-id]")];
-    const cells = [...ed.td.parentNode.querySelectorAll("td[data-f]")];
-    let r = rows.indexOf(ed.td.parentNode) + dy, c = cells.indexOf(ed.td) + dx;
-    if (c < 0) { r--; c = cells.length - 1; }
-    if (c >= cells.length) { r++; c = 0; }
-    return rows[r] ? keyOf(rows[r].querySelectorAll("td[data-f]")[c]) : null;
+    const at = tr => [...tr.querySelectorAll("td.in, td.out")];          // 고칠 수 없는 칸도 자리는 센다
+    const width = at(ed.td.parentNode).length;
+    let r = rows.indexOf(ed.td.parentNode), c = at(ed.td.parentNode).indexOf(ed.td);
+    for (;;) {
+      r += dy;
+      c += dx;
+      if (c < 0) { r--; c = width - 1; }
+      if (c >= width) { r++; c = 0; }
+      if (!rows[r]) return null;
+      if (at(rows[r])[c].dataset.f) return keyOf(at(rows[r])[c]);
+    }
   }
 
   // click 이 아니라 mousedown: 앞 칸을 저장하며 표를 다시 그려도 누른 칸을 놓치지 않게

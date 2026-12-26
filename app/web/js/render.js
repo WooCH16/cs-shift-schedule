@@ -92,6 +92,16 @@
       `<tr class="section"><td colspan="2">미소지기</td><td>입사일</td>` +
       Array.from({ length: n }, () => `<td class="in day-start"></td><td class="out"></td>`).join("") + `</tr>`;
 
+    /* 맨 위: 점장 · MGR (직원 근무 만들기에서 만든 근무) */
+    const staff = t.staff.map((r, k) => {
+      const again = k > 0 && t.staff[k - 1].role === r.role, span = t.staff.filter(x => x.role === r.role).length;
+      const cells = r.cells.map((c, i) => {
+        const at = c ? ` data-date="${t.dates[i].date}"` : "", mark = c && r.role === "MGR" && c.in ? (c.kind === "Night" ? " s-night" : c.kind === "Day" ? " s-day" : "") : "";
+        return `<td class="in day-start${mark}"${at}${c ? ` data-f="in"` : ""}>${c && c.in ? esc(c.in) : ""}</td><td class="out"${at}${c ? ` data-f="out"` : ""}>${c && c.out ? esc(c.out) : ""}</td>`;
+      }).join("");
+      return `<tr class="staff" data-id="${r.id}">${again ? "" : `<td class="role" colspan="2" rowspan="${span}">${r.role}</td>`}<td class="name">${esc(r.name)}</td>${cells}</tr>`;
+    }).join("");
+
     let prevGroup = null;
     const body = t.rows.map(r => {
       const first = prevGroup !== null && r.group !== prevGroup;
@@ -104,9 +114,9 @@
         `<td class="hired">${esc(r.hired)}</td>${cells}</tr>`;
     }).join("");
 
-    $("excel").innerHTML =
+    $("excel-view").innerHTML =
       `<div class="xl-week">${esc(t.weekLabel)}</div>` +
-      `<table class="xl"><colgroup>${cols}</colgroup><thead>${head}</thead><tbody>${section}${body}</tbody></table>`;
+      `<table class="xl"><colgroup>${cols}</colgroup><thead>${head}</thead><tbody>${staff}${section}${body}</tbody></table>`;
   }
 
   /* 오른쪽 위 버튼: 타임블록 ↔ 엑셀표. 주소 끝 #excel 로 새로고침해도 유지 */

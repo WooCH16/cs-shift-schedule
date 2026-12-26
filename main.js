@@ -67,7 +67,12 @@ function firstRunImport() {
       const has = k => Object.prototype.hasOwnProperty.call(db, k), before = Object.keys(db).length;
       if (!has("cs-shift-schedule:data:v1")) db["cs-shift-schedule:data:v1"] = JSON.stringify(main);
       if (three && !has("cs-shift-schedule:three:v1")) db["cs-shift-schedule:three:v1"] = JSON.stringify(three);
-      if (Object.keys(db).length === before) return null;
+      let added = Object.keys(db).length !== before;
+      if (three && three.times) {                              // 직원 출퇴근 시각만 나중에 더해진 파일: 없을 때만 넣는다
+        const mine = JSON.parse(db["cs-shift-schedule:three:v1"]);
+        if (!mine.times) { db["cs-shift-schedule:three:v1"] = JSON.stringify({ ...mine, times: three.times }); added = true; }
+      }
+      if (!added) return null;
       return f;
     } catch (err) { console.error("처음데이터 읽기 실패:", f, err); }
   }

@@ -34,7 +34,7 @@ fs.writeFileSync(manifest, JSON.stringify({ version, file: "CS-Schedule.exe", si
 run(process.execPath, ["scripts/check-private.js", up]);
 
 run("git", ["add", "-A"]);
-if (read("git", ["status", "--porcelain"])) run("git", ["commit", "-m", `v${version}: ${notes}`]);
+if (read("git", ["status", "--porcelain"])) run("git", ["commit", "-m", `v${version}: ${notes}`, ...(process.env.CS_COMMIT_TRAILER ? ["-m", process.env.CS_COMMIT_TRAILER] : [])]);
 run("git", ["tag", "v" + version]);
 run("git", ["push", "origin", "HEAD", "v" + version]);
 // 파일을 다 올린 뒤에 공개한다 (올리는 중에 업데이트가 뜨지 않게)

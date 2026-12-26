@@ -25,13 +25,14 @@ window.ExcelExport = (function () {
   /* 시트 배치
      1행: 주차 이름 (오른쪽 위)
      2~3행: 머리 (이름/요일 · 날짜 · 출근/퇴근)
-     4행: 미소지기 | 입사일
-     5행~: 사람마다 한 줄
+     4행~: 점장 · MGR (직원 근무가 있을 때만)
+     그다음: 미소지기 | 입사일, 그 아래 사람마다 한 줄
      A 번호 · B 이름 · C 입사일 · D~ 날짜마다 출근/퇴근 두 칸 */
   function buildWorkbook(ExcelJS, table) {
     const nDates = table.dates.length;
     const lastCol = 3 + nDates * 2;
-    const HEAD = 2, SECTION = 4, FIRST = 5;
+    const staff = table.staff || [], STAFF = 4;                  // 맨 위 점장 · MGR 줄 (없으면 0줄)
+    const HEAD = 2, SECTION = STAFF + staff.length, FIRST = SECTION + 1;
     const lastRow = FIRST + table.rows.length - 1;
 
     const wb = new ExcelJS.Workbook();
@@ -62,7 +63,22 @@ window.ExcelExport = (function () {
       put(HEAD + 1, c + 1, "퇴근");
     });
 
-    /* 4행: 묶음 이름 */
+    /* 점장 · MGR: 직책(두 칸) | 이름 | 날짜마다 출근/퇴근 */
+    staff.forEach((row, i) => {
+      const r = STAFF + i;
+      put(r, 3, row.name);
+      row.cells.forEach((cell, k) => {
+        if (!cell || !cell.in) return;
+        put(r, 4 + k * 2, cell.in);
+        put(r, 5 + k * 2, cell.out);
+      });
+      if (i && staff[i - 1].role === row.role) return;
+      const n = staff.filter(x => x.role === row.role).length;
+      ws.mergeCells(r, 1, r + n - 1, 2);
+      put(r, 1, row.role);
+    });
+
+    /* 묶음 이름 */
     ws.mergeCells(SECTION, 1, SECTION, 2);
     put(SECTION, 1, "미소지기");
     put(SECTION, 3, "입사일");
@@ -93,7 +109,7 @@ window.ExcelExport = (function () {
     };
     const hline = r => {                 // 행 r 아래 선 (r=HEAD-1 은 표 위 끝)
       if (r === HEAD - 1 || r === lastRow) return { style: "medium", color: BLACK };
-      if (r === SECTION) return { style: "medium", color: BLACK };
+      if (r === SECTION || (staff.length && r === SECTION - 1)) return { style: "medium", color: BLACK };
       if (r < SECTION) return { style: "thin", color: BLACK };
       return groupChange(r + 1) ? { style: "medium", color: BLACK } : { style: "dotted", color: DOT_GRAY };
     };
@@ -107,6 +123,12 @@ window.ExcelExport = (function () {
         cell.border = { top: hline(r - 1), bottom: hline(r), left: vline(c - 1), right: vline(c) };
       }
     }
+    staff.forEach((row, i) => row.role === "MGR" && row.cells.forEach((cell, k) => {      // MGR 마감 = 노랑, 오픈 = 파랑 글씨
+      if (!cell || !cell.in) return;
+      const c = ws.getCell(STAFF + i, 4 + k * 2);
+      if (cell.kind === "Night") { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFEB9C" } }; c.font = { ...FONT, color: { argb: "FF9C5700" } }; }
+      if (cell.kind === "Day") c.font = { ...FONT, bold: true, color: { argb: "FF4472C4" } };
+    }));
     ws.getRow(1).height = 24;
     const wk = ws.getCell(1, lastCol - 3);
     wk.font = { ...FONT, size: 12 };

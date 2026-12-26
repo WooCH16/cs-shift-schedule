@@ -20,10 +20,11 @@ catch { console.error("git 저장소가 아니에요"); process.exit(1); }
 const repoCount = files.length;
 for (const extra of process.argv.slice(2)) files.push(...walk(path.resolve(extra)));
 
+const JSON_OK = ["package.json", "package-lock.json", "latest.json", "vk_swiftshader_icd.json"];   // 이것 말고 다른 json 은 데이터로 본다
 const bad = [];
 for (const f of files) {
   const rel = path.relative(root, f), buf = fs.readFileSync(f);
-  if (/처음데이터|근무데이터|근무표데이터/.test(path.basename(f).normalize("NFC")) || /\.(xlsx|pdf|jpg)$/i.test(f)) bad.push(`${rel}: 데이터 파일은 올릴 수 없음`);
+  if (/처음데이터|근무데이터|근무표데이터/.test(path.basename(f).normalize("NFC")) || /\.(xlsx|pdf|jpg)$/i.test(f) || (/\.json$/i.test(f) && !JSON_OK.includes(path.basename(f)))) bad.push(`${rel}: 데이터 파일은 올릴 수 없음`);
   for (const [w, n] of needles) if (buf.includes(n) || rel.normalize("NFC").includes(w)) { bad.push(`${rel}: 목록의 ${words.indexOf(w) + 1}번째 말`); break; }
 }
 if (bad.length) { console.error(`개인정보가 있어서 멈춤 (${bad.length}개 파일)\n` + bad.join("\n")); process.exit(1); }

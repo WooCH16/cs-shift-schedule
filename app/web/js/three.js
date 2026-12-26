@@ -41,6 +41,7 @@
     for (const [d, r] of Object.entries(s.prev || {})) if (Array.isArray(r)) out.prev[d] = [0, 1, 2].map(i => (T.KINDS.includes(r[i]) ? r[i] : ""));
     for (const [d, r] of Object.entries(s.fixed || {})) if (okRow(r)) out.fixed[d] = r;
     for (const [m, l] of Object.entries(s.offs || {})) out.offs[m] = l.filter(o => o && T.monthDates(m).includes(o.date) && [0, 1, 2].includes(o.who));
+    if (s.times) out.times = s.times;                      // 엑셀표의 출퇴근 시각 (staff-shifts.js 가 쓴다)
     for (const [m, l] of Object.entries(s.relax || {})) out.relax[m] = l.filter(k => T.RULE_NAMES[k]);
     for (const [m, days] of Object.entries(s.months || {})) if (T.monthDates(m).every(d => okRow(days[d]))) out.months[m] = days;
     return out;

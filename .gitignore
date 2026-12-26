@@ -3,8 +3,12 @@ dist/
 build/*
 !build/icon.png
 !build/icon.ico
-# 개인 데이터
-*데이터*.json
+# 개인 데이터 — 근무자 이름과 근무가 든 json 은 이름이 무엇이든 올리지 않는다.
+# 프로그램 설정용 두 개만 예외
+*.json
+!/package.json
+!/package-lock.json
+자동백업/
 *.xlsx
 *.log
 names*.txt

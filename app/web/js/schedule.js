@@ -116,7 +116,7 @@ window.ScheduleService = (function () {
         group: e.group ?? 0,
         cells: dates.map(d => e.shifts[d.date] ? { in: e.shifts[d.date].in, out: e.shifts[d.date].out } : null),
       }));
-    return { weekLabel: raw.weekLabel, dates, rows };
+    return { weekLabel: raw.weekLabel, dates, staff: window.StaffShifts.rows(dates.map(d => d.date)), rows };
   }
 
   return { getWeekSchedule, buildView, fmt };
