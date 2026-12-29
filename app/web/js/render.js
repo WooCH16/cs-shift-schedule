@@ -94,12 +94,14 @@
 
     /* 맨 위: 점장 · MGR (직원 근무 만들기에서 만든 근무) */
     const staff = t.staff.map((r, k) => {
-      const again = k > 0 && t.staff[k - 1].role === r.role, span = t.staff.filter(x => x.role === r.role).length;
+      const again = k > 0 && t.staff[k - 1].role === r.role;
+      let span = 1;                                          // 바로 아래로 이어진 같은 직책만 한 칸으로 묶는다
+      while (t.staff[k + span] && t.staff[k + span].role === r.role) span++;
       const cells = r.cells.map((c, i) => {
-        const at = c ? ` data-date="${t.dates[i].date}"` : "", mark = c && r.role === "MGR" && c.in ? (c.kind === "Night" ? " s-night" : c.kind === "Day" ? " s-day" : "") : "";
+        const at = c ? ` data-date="${t.dates[i].date}"` : "", mark = c && r.role !== "점장" && c.in ? (c.kind === "Night" ? " s-night" : c.kind === "Day" ? " s-day" : "") : "";
         return `<td class="in day-start${mark}"${at}${c ? ` data-f="in"` : ""}>${c && c.in ? esc(c.in) : ""}</td><td class="out"${at}${c ? ` data-f="out"` : ""}>${c && c.out ? esc(c.out) : ""}</td>`;
       }).join("");
-      return `<tr class="staff" data-id="${r.id}">${again ? "" : `<td class="role" colspan="2" rowspan="${span}">${r.role}</td>`}<td class="name">${esc(r.name)}</td>${cells}</tr>`;
+      return `<tr class="staff" data-id="${r.id}">${again ? "" : `<td class="role" colspan="2" rowspan="${span}">${esc(r.role)}</td>`}<td class="name">${esc(r.name)}</td>${cells}</tr>`;
     }).join("");
 
     let prevGroup = null;

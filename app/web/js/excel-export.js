@@ -73,7 +73,8 @@ window.ExcelExport = (function () {
         put(r, 5 + k * 2, cell.out);
       });
       if (i && staff[i - 1].role === row.role) return;
-      const n = staff.filter(x => x.role === row.role).length;
+      let n = 1;
+      while (staff[i + n] && staff[i + n].role === row.role) n++;
       ws.mergeCells(r, 1, r + n - 1, 2);
       put(r, 1, row.role);
     });
@@ -123,7 +124,7 @@ window.ExcelExport = (function () {
         cell.border = { top: hline(r - 1), bottom: hline(r), left: vline(c - 1), right: vline(c) };
       }
     }
-    staff.forEach((row, i) => row.role === "MGR" && row.cells.forEach((cell, k) => {      // MGR 마감 = 노랑, 오픈 = 파랑 글씨
+    staff.forEach((row, i) => row.role !== "점장" && row.cells.forEach((cell, k) => {      // MGR 마감 = 노랑, 오픈 = 파랑 글씨
       if (!cell || !cell.in) return;
       const c = ws.getCell(STAFF + i, 4 + k * 2);
       if (cell.kind === "Night") { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFEB9C" } }; c.font = { ...FONT, color: { argb: "FF9C5700" } }; }

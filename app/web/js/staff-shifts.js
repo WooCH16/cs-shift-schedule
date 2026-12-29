@@ -3,7 +3,7 @@
    같은 저장본에 times = { 날짜: [근무|null, …] } 를 더한다. times 는 그날 근무 종류와 맞을 때만 쓰고, 없으면 기본 시각을 쓴다. */
 window.StaffShifts = (function () {
   const Store = window.ScheduleStore, KEY = "cs-shift-schedule:three:v1";
-  const ROLES = ["점장", "MGR", "MGR"];
+  const ROLES = ["점장", "MGR", "MGR"];                      // 추가한 직원의 직책은 저장본의 roles
   const BASE = [
     { Day: ["7:00", "14:00"], Night: ["16:00", "23:00"], Middle: ["10:00", "17:00"] },
     { Day: ["7:00", "16:00"], Night: ["16:00", "25:00"], Middle: ["10:00", "19:00"] },
@@ -28,12 +28,12 @@ window.StaffShifts = (function () {
   function rows(dates) {
     const s = read();
     if (!s || !(Object.keys(s.months || {}).length || Object.keys(s.fixed || {}).length)) return [];
-    return ROLES.map((role, p) => ({
-      id: "staff" + p, role, name: (s.names || [])[p] || "",
-      cells: dates.map(d => (rowOf(s, d) ? { ...(shiftOf(s, d, p) || {}), kind: rowOf(s, d)[p] } : null)),   // null = 아직 근무표가 없는 날
+    return Array.from({ length: Math.max(3, (s.names || []).length) }, (_, p) => ({
+      id: "staff" + p, role: ROLES[p] || (s.roles || [])[p] || "MGR", name: (s.names || [])[p] || "",
+      cells: dates.map(d => (rowOf(s, d) ? { ...(shiftOf(s, d, p) || {}), kind: rowOf(s, d)[p] || "" } : null)),   // null = 아직 근무표가 없는 날
     }));
   }
-  const isStaff = id => /^staff[0-2]$/.test(id);
+  const isStaff = id => /^staff\d$/.test(id);
   /* 엑셀표에서 고칠 때 쓰는 모양: 근무자와 같은 { id, name, shifts, rules } */
   function get(id, date) {
     const s = read(), p = Number(id.slice(5)), sh = shiftOf(s, date, p);
@@ -43,7 +43,9 @@ window.StaffShifts = (function () {
     const s = read(), p = Number(id.slice(5)), row = rowOf(s, date);
     if (!row) throw new Error("이 날은 직원 근무표가 아직 없어요. 직원 근무 만들기에서 먼저 만들어 주세요");
     s.times = s.times || {};
-    const t = s.times[date] || [null, null, null];
+    const t = s.times[date] || [];
+    while (t.length < s.names.length) t.push(null);
+    while (row.length < s.names.length) row.push("");
     t[p] = shift;
     s.times[date] = t;
     row[p] = kindOf(shift);                                  // 캘린더의 Day·Night·Middle·X 도 함께 바뀐다

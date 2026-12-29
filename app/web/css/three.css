@@ -9,6 +9,11 @@
 .t3-prev .sat { color: #1d4ed8; } .t3-prev .sun { color: #dc2626; }
 .t3-prev input { width: 74px; }
 .t3-prev .role { color: var(--sub); text-align: right; white-space: nowrap; }
+.t3-prev .role input { width: 58px; text-align: right; }
+.t3-add { width: 74px; height: 30px; border: 1px dashed var(--border); border-radius: 7px; background: none; font: inherit; font-size: 17px; font-weight: 700; color: var(--blue); cursor: pointer; }
+.t3-add:hover { border-color: var(--blue); background: rgba(47, 115, 240, .08); }
+.t3-del { border: none; background: none; font: inherit; color: var(--sub); cursor: pointer; padding: 4px 6px; }
+.t3-del:hover { color: #e0322b; }
 .t3-prev select { width: 74px; }
 .t3-prev select:disabled { background: #f6f7f9; color: var(--sub); opacity: 1; }
 .t3-off { width: 390px; align-self: stretch; display: flex; flex-direction: column; }
@@ -74,3 +79,22 @@
 .t3-paste { width: min(560px, 92vw); }
 .t3-paste textarea { width: 100%; font-size: 13px; line-height: 1.6; resize: vertical; }
 .t3-err { color: #c4271f; font-size: 13px; line-height: 1.6; white-space: pre-line; margin-top: 6px; }
+
+/* 조건 설정 창 */
+.t3-cond { width: min(680px, 94vw); }
+.t3-cond .ask-form { display: flex; flex-direction: column; max-height: 90vh; }
+.t3-cond h2 { font-size: 16px; color: var(--text); margin: 0; }
+.t3-cond h3 { font-size: 13px; font-weight: 800; color: var(--sub); margin: 16px 0 6px; }
+.t3-cond .c-body { overflow: auto; min-height: 0; }
+.c-tbl { border-collapse: collapse; font-size: 13px; }
+.c-tbl th, .c-tbl td { padding: 3px; text-align: center; font-weight: 700; }
+.c-tbl th:first-child { min-width: 60px; text-align: left; white-space: nowrap; padding-right: 10px; }
+.c-tbl .sat { color: #1d4ed8; } .c-tbl .sun { color: #dc2626; }
+.c-tbl select { width: 66px; padding-left: 6px; padding-right: 2px; }
+.c-who td { width: 72px; }
+.t3-cond input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--blue); cursor: pointer; }
+.c-line { display: flex; align-items: center; gap: 9px; min-height: 38px; font-size: 14px; cursor: pointer; }
+.c-line .dlg-in { margin: 0 2px; }
+.c-line input[type="number"] { width: 58px; text-align: center; }
+.c-line [data-v]:disabled { opacity: .45; }
+.c-reset { margin-right: auto; }

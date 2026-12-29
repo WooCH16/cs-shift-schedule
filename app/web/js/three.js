@@ -1,55 +1,49 @@
 /* 직원 근무 만들기 화면 — 입력 → 만들기 → 보고(미리보기) → 승인하고 저장.
    저장 전에는 근무표가 바뀌지 않는다. 고칠 때는 바뀌는 날만 '기존 → 변경'으로 보여 준다.
-   자리: A = 점장, B·C = MGR.
-   저장본(DB 키 하나): { ym, names:[3], prev:{날짜:[3]}, fixed:{날짜:[3]}, offs:{ym:[{date,who}]}, months:{ym:{날짜:[3]}} }
+   자리: A = 점장, B·C = MGR, 그 뒤는 + 로 추가한 직원 (모두 합쳐 6명까지).
+   저장본(DB 키 하나): { ym, names:[n], roles:[n], prev:{날짜:[n]}, fixed:{날짜:[n]}, offs:{ym:[{date,who}]}, months:{ym:{날짜:[n]}} }
+     추가한 직원의 빈 칸("") = 아직 근무표에 없던 날
      prev  = 저장된 달이 없는 전월 날짜에 손으로 넣은 근무
      relax = {ym:[조건]} 사용자가 그 달만 풀기로 고른 조건
-     fixed = 이미 정해진 날 — 만들기를 눌러도 바뀌지 않는다 */
+     fixed = 이미 정해진 날 — 만들기를 눌러도 바뀌지 않는다
+     rules = 지금 조건 (조건 설정 창), ruleOf = {ym:조건} 그 달을 만들 때의 조건. 저장한 달은 그때 조건으로 검사한다 */
 (function () {
   const T = window.ThreePlanner, DB = window.ScheduleStore.DB;
   const KEY = "cs-shift-schedule:three:v1";
-  const ROLES = ["점장", "MGR", "MGR"];
+  const ROLES = ["점장", "MGR", "MGR"], MAX = 6, ABC = "ABCDEF";
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
-  const RULES = names => [
-    "일~금: 매일 Day 1명, Night 1명, X 1명",
-    `토요일: 전원 근무 (${names[0]} Middle, ${names[1]}·${names[2]} Day·Night)`,
-    "Night 다음 날 Day 금지 (전월 말일 → 1일 포함)",
-    "주 5일: 월~일 한 주마다 1인당 휴무 정확히 2일",
-    "연속 근무 최대 5일, 5일 연속 근무하면 바로 다음 2일 휴무",
-    `매월 1일 ${names[2]} Day, 매월 말일 ${names[1]} Night`,
-    "지정 휴무 준수",
-    "한 달에 한 사람의 Day, Night는 각각 13개 이하",
-    "전월·다음 달 날짜는 참고 표시(합계 제외), 주 5일은 해당 주 전체 기준",
-  ];
-
   const $ = id => document.getElementById(id);
   const clone = o => JSON.parse(JSON.stringify(o));
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const okRow = r => Array.isArray(r) && r.length === 3 && r.every(k => T.KINDS.includes(k));
+  const okRow = r => Array.isArray(r) && [0, 1, 2].every(p => T.KINDS.includes(r[p]));      // 처음 세 자리는 꼭 있어야 한다
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   /* ── 저장본 ── */
   function load() {
     let s = {};
     try { s = JSON.parse(DB.getItem(KEY)) || {}; } catch (err) { console.warn("직원 근무 데이터를 읽지 못함:", err); }
-    const now = new Date();
+    const now = new Date(), n = Math.min(MAX, Math.max(3, (s.names || []).length));
+    const row = r => Array.from({ length: n }, (_, p) => (T.KINDS.includes(r[p]) ? r[p] : ""));
     const out = {
       ym: /^\d{4}-(0[1-9]|1[0-2])$/.test(s.ym) ? s.ym : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
-      names: [0, 1, 2].map(i => String((s.names || [])[i] || "").trim() || "근무자 " + "ABC"[i]),
-      prev: {}, fixed: {}, offs: {}, relax: {}, months: {},
+      names: Array.from({ length: n }, (_, i) => String((s.names || [])[i] || "").trim() || "근무자 " + ABC[i]),
+      roles: Array.from({ length: n }, (_, i) => ROLES[i] || String((s.roles || [])[i] || "").trim() || "MGR"),
+      prev: {}, fixed: {}, offs: {}, relax: {}, months: {}, rules: T.normRules(s.rules, n), ruleOf: {},
     };
-    for (const [d, r] of Object.entries(s.prev || {})) if (Array.isArray(r)) out.prev[d] = [0, 1, 2].map(i => (T.KINDS.includes(r[i]) ? r[i] : ""));
-    for (const [d, r] of Object.entries(s.fixed || {})) if (okRow(r)) out.fixed[d] = r;
-    for (const [m, l] of Object.entries(s.offs || {})) out.offs[m] = l.filter(o => o && T.monthDates(m).includes(o.date) && [0, 1, 2].includes(o.who));
+    for (const [d, r] of Object.entries(s.prev || {})) if (Array.isArray(r)) out.prev[d] = row(r);
+    for (const [d, r] of Object.entries(s.fixed || {})) if (okRow(r)) out.fixed[d] = row(r);
+    for (const [m, l] of Object.entries(s.offs || {})) out.offs[m] = l.filter(o => o && T.monthDates(m).includes(o.date) && Number.isInteger(o.who) && o.who >= 0 && o.who < n);
     if (s.times) out.times = s.times;                      // 엑셀표의 출퇴근 시각 (staff-shifts.js 가 쓴다)
-    for (const [m, l] of Object.entries(s.relax || {})) out.relax[m] = l.filter(k => T.RULE_NAMES[k]);
-    for (const [m, days] of Object.entries(s.months || {})) if (T.monthDates(m).every(d => okRow(days[d]))) out.months[m] = days;
+    for (const [m, l] of Object.entries(s.relax || {})) out.relax[m] = l.filter(k => T.RULE_KEYS.includes(k));
+    for (const [m, days] of Object.entries(s.months || {})) if (T.monthDates(m).every(d => okRow(days[d]))) out.months[m] = Object.fromEntries(T.monthDates(m).map(d => [d, row(days[d])]));
+    for (const [m, r] of Object.entries(s.ruleOf || {})) if (out.months[m]) out.ruleOf[m] = T.normRules(r, n);
     return out;
   }
   let S = load();
   const save = () => { DB.setItem(KEY, JSON.stringify(S)); S = load(); };
 
-  let draft = null;        // 승인 전 근무표 { 날짜:[3] }
+  let draft = null;        // 승인 전 근무표 { 날짜:[n] }
+  let draftR = null;       // 그 근무표를 만든 조건
   let seed = 1, asList = false, impossible = null, tip = null;
 
   const saved = () => S.months[S.ym] || null;
@@ -66,7 +60,9 @@
   };
   const offs = () => S.offs[S.ym] || [];
   const relax = () => S.relax[S.ym] || [];
-  const problems = days => T.check({ ym: S.ym, days, ...around(), offs: offs(), relax: relax(), names: S.names });
+  const ruleSaved = () => S.ruleOf[S.ym] || T.defaultRules(S.names.length);        // 조건 설정이 생기기 전에 만든 달은 기본 조건
+  const R = () => (draft ? draftR : saved() ? ruleSaved() : S.rules);               // 지금 보이는 근무표에 맞는 조건
+  const problems = days => T.check({ ym: S.ym, days, ...around(), offs: offs(), relax: relax(), names: S.names, rules: R() });
   const isNew = b => !b.known && !b.relaxed;      // 새로 어긴 것 (이미 정해진 날이나 풀어 준 조건은 아님)
 
   /* ── 입력 칸 ── */
@@ -81,8 +77,12 @@
     };
     $("prev").innerHTML =
       `<tr><th></th><th></th>${ds.map(d => `<th class="${cls(d)}">${T.md(d)} ${DOW[T.wd(d)]}</th>`).join("")}</tr>` +
-      S.names.map((n, p) => `<tr><td class="role">${ROLES[p]}</td><td><input class="dlg-in" data-name="${p}" value="${esc(n)}" maxlength="12" aria-label="근무자 ${"ABC"[p]} 이름"></td>${ds.map(d => sel(d, p)).join("")}</tr>`).join("");
-    $("off-date").innerHTML = T.monthDates(S.ym).filter(d => T.wd(d) !== 6).map(d => `<option value="${d}">${T.md(d)} (${DOW[T.wd(d)]})</option>`).join("");
+      S.names.map((n, p) => `<tr><td class="role">${p < 3 ? ROLES[p] : `<input class="dlg-in" data-role="${p}" value="${esc(S.roles[p])}" maxlength="6" aria-label="${esc(n)} 직책">`}</td><td><input class="dlg-in" data-name="${p}" value="${esc(n)}" maxlength="12" aria-label="근무자 ${ABC[p]} 이름"></td>${ds.map(d => sel(d, p)).join("")}${p < 3 ? "" : `<td><button type="button" class="t3-del" data-del="${p}" aria-label="${esc(n)} 빼기">✕</button></td>`}</tr>`).join("") +
+      (S.names.length < MAX ? `<tr><td></td><td><button type="button" class="t3-add" id="add-who" aria-label="직원 추가">+</button></td></tr>` : "");
+    $("off-date").innerHTML = T.monthDates(S.ym).filter(d => T.offMax(S.rules, T.wd(d), S.names.length)).map(d => `<option value="${d}">${T.md(d)} (${DOW[T.wd(d)]})</option>`).join("");
+    renderOffs();
+  }
+  function renderOffs() {
     $("off-who").innerHTML = S.names.map((n, p) => `<option value="${p}">${esc(n)}</option>`).join("");
     $("offs").innerHTML = offs().map((o, i) => `<li>${T.md(o.date)} ${esc(S.names[o.who])}<button type="button" data-i="${i}" aria-label="빼기">✕</button></li>`).join("");
   }
@@ -91,7 +91,7 @@
     const ds = Object.keys(S.fixed).filter(d => d.startsWith(S.ym)).sort();
     $("fixed").innerHTML = ds.length && ds.length < T.monthDates(S.ym).length
       ? ds.map(d => `<li>${T.md(d)} 고정<button type="button" data-d="${d}" aria-label="고정 풀기">✕</button></li>`).join("") : "";
-    $("fixed").innerHTML += relax().map(k => `<li>푼 조건: ${T.RULE_NAMES[k]}<button type="button" data-k="${k}" aria-label="다시 지키기">✕</button></li>`).join("");
+    $("fixed").innerHTML += relax().filter(k => (k !== "first" && k !== "last") || R()[k] >= 0).map(k => `<li>푼 조건: ${esc(T.ruleName(k, R(), S.names))}<button type="button" data-k="${k}" aria-label="다시 지키기">✕</button></li>`).join("");
   }
   $("fixed").addEventListener("click", ev => {
     const { d, k } = ev.target.dataset;
@@ -104,15 +104,59 @@
   $("prev").addEventListener("change", ev => {
     const t = ev.target;
     if (t.dataset.name !== undefined) S.names[t.dataset.name] = t.value.trim();
+    else if (t.dataset.role !== undefined) S.roles[t.dataset.role] = t.value.trim();
     else {
-      const r = S.prev[t.dataset.d] || ["", "", ""];
+      const r = S.prev[t.dataset.d] || S.names.map(() => "");
       r[t.dataset.p] = t.value;
       S.prev[t.dataset.d] = r;
     }
     save();
     impossible = null;
-    if (t.dataset.name !== undefined) renderInput();   // 근무 칸은 다시 그리지 않아야 Tab 이동이 끊기지 않는다
+    // 이 표는 다시 그리지 않는다: 그리면 Tab 이동이 끊기고, 이름을 치고 바로 누른 + 가 먹히지 않는다
+    if (t.dataset.name !== undefined) { t.value = S.names[t.dataset.name]; renderOffs(); }
+    if (t.dataset.role !== undefined) t.value = S.roles[t.dataset.role];
     render();
+  });
+  /* 직원 추가(+) · 빼기(✕): 이미 만든 달에는 빈 칸으로 들어가고, 새로 만드는 달부터 함께 짠다 */
+  $("prev").addEventListener("click", async ev => {
+    const del = ev.target.dataset.del;
+    if (ev.target.id !== "add-who" && del === undefined) return;
+    if (!(await leaveOk())) return;
+    if (del === undefined) {
+      S.names.push("");
+      S.roles.push("");
+    } else {
+      const p = Number(del), who = S.names[p];
+      const made = Object.keys(S.months).filter(m => Object.values(S.months[m]).some(r => r[p])).sort();
+      if (!(await ask(`${who} 님을 뺄까요?` + (made.length ? `\n${made.map(m => monthNo(m) + "월").join(", ")} 근무도 함께 지워져서 그 달은 다시 만들어야 해요.` : ""), { ok: "빼기", danger: true }))) return;
+      const cut = o => Object.values(o).forEach(r => Array.isArray(r) && r.splice(p, 1));
+      [S.prev, S.fixed, S.times || {}, ...Object.values(S.months)].forEach(cut);
+      for (const m of Object.keys(S.offs)) S.offs[m] = S.offs[m].filter(o => o.who !== p).map(o => (o.who > p ? { ...o, who: o.who - 1 } : o));
+      S.rules = T.dropPerson(S.rules, p);
+      for (const m of Object.keys(S.ruleOf)) S.ruleOf[m] = T.dropPerson(S.ruleOf[m], p);
+      S.names.splice(p, 1);
+      S.roles.splice(p, 1);
+    }
+    draft = null;
+    impossible = null;
+    save();
+    renderInput();
+    render();
+    if (del !== undefined) return;
+    const el = $("prev").querySelector(`[data-name="${S.names.length - 1}"]`);
+    el.focus();
+    el.select();
+  });
+  /* 조건 설정: 저장하면 다음에 만들 때부터 쓴다 */
+  $("rule-btn").addEventListener("click", async () => {
+    const next = await window.ThreeRules.open(S.rules, S.names);
+    if (!next || same(next, S.rules)) return;
+    S.rules = next;
+    save();
+    impossible = null;
+    renderInput();
+    render();
+    toast(saved() ? `조건을 저장했어요 · ${monthNo(S.ym)}월 다시 만들기를 누르면 바뀌어요` : "조건을 저장했어요");
   });
   const setOffs = l => { S.offs[S.ym] = l.sort((a, b) => (a.date < b.date ? -1 : 1)); save(); impossible = null; renderInput(); render(); };
   $("off-add").addEventListener("click", () => {
@@ -130,7 +174,7 @@
     const empty = T.prev7(S.ym).filter(d => !at(d));
     if (empty.length) {
       toast(`전월 근무를 채워 주세요 (${empty.map(T.md).join(", ")})`);
-      const el = [...$("prev").querySelectorAll("select")].find(x => !x.value);
+      const el = [...$("prev").querySelectorAll("select")].find(x => !x.value && x.dataset.p < 3);
       if (el) el.focus();
       return;
     }
@@ -140,10 +184,11 @@
     btn.textContent = "계산 중…";
     setTimeout(() => {      // '계산 중'이 먼저 보이게
       try {
-        const r = T.plan({ ym: S.ym, ...around(), offs: offs(), relax: relax(), names: S.names, seed });
+        const r = T.plan({ ym: S.ym, ...around(), offs: offs(), relax: relax(), names: S.names, rules: S.rules, seed });
         tip = r.tip || null;
         impossible = r.impossible || null;
         draft = r.days || null;
+        draftR = clone(S.rules);
       } catch (err) { toast("만들지 못했어요: " + err.message); console.error(err); }
       btn.disabled = false;
       render();
@@ -171,31 +216,32 @@
     box.hidden = !draft && !impossible && !(days && problems(days).some(isNew));
     if (box.hidden) { box.innerHTML = ""; return; }
     if (impossible) {
-      const { at: d, reasons, options } = impossible;
-      box.innerHTML = `<div class="line"><span class="bad">조건을 모두 지키는 근무표가 없어요</span></div>` +
+      const { at: d, reasons, options, unsure } = impossible;
+      box.innerHTML = `<div class="line"><span class="bad">조건을 모두 지키는 근무표${unsure ? "를 찾지 못했어요" : "가 없어요"}</span></div>` +
         `<ul>${reasons.map(t => `<li>부딪히는 조건: ${esc(t)}</li>`).join("")}` +
-        (reasons.length ? "" : `<li>${d ? T.md(d) + "에서 더 넣을 수 있는 배치가 없음" : "맞는 배치가 없음"}</li>`) +
-        (options.length ? options.map((o, i) => `<li>이렇게 하면 가능: ${esc(o.text)}${o.relax || o.off !== undefined ? ` <button type="button" class="tool-btn" data-opt="${i}">이렇게 만들기</button>` : ""}</li>`).join("") : "<li>조건을 하나만 풀어서는 안 돼요. 지정 휴무나 전월 근무를 확인해 주세요</li>") + `</ul>`;
+        (impossible.rules ? "<li>조건 설정에서 고쳐 주세요</li></ul>" : (reasons.length ? "" : `<li>${d ? T.md(d) + "에서 더 넣을 수 있는 배치가 없음" : "맞는 배치가 없음"}</li>`) +
+        (options.length ? options.map((o, i) => `<li>이렇게 하면 가능: ${esc(o.text)}${o.relax || o.rules || o.off !== undefined ? ` <button type="button" class="tool-btn" data-opt="${i}">이렇게 만들기</button>` : ""}</li>`).join("") : `<li>조건을 하나만 풀어서는 안 돼요. ${impossible.custom ? "조건 설정에서 바꾼 조건을 줄여 주세요" : "지정 휴무나 전월 근무를 확인해 주세요"}</li>`) + `</ul>`);
       return;
     }
-    const all = problems(days), bad = all.filter(isNew), old = all.filter(b => !isNew(b)), st = T.stats({ ym: S.ym, days, ...around() }), diff = diffRows();
+    const all = problems(days), bad = all.filter(isNew), old = all.filter(b => !isNew(b)), st = T.stats({ ym: S.ym, days, ...around(), count: S.names.length, runMax: R().runMax }), diff = diffRows();
     const each = f => S.names.map((n, p) => `${esc(n)} ${f(st[p])}`).join(" · ");
     box.innerHTML = `<div class="line">` +
       (bad.length ? `<span class="bad">조건을 어긴 곳 ${bad.length}</span>` : `<span class="good">${relax().length ? "푼 조건 말고는 모두 지킴" : "조건 모두 지킴"}</span>`) +
-      `<span>5일 연속 근무: ${st.some(x => x.run5) ? each(x => x.run5 + "번") : "없음"}</span>` +
+      `<span>${R().runMax}일 연속 근무: ${st.some(x => x.run5) ? each(x => x.run5 + "번") : "없음"}</span>` +
       `<span>Day·Night 차이: ${each(x => Math.abs(x.Day - x.Night) + "개")}</span>` +
       `<span>이틀 이상 이어진 휴무: ${each(x => `${x.pair}/${x.X}일`)}</span>` +
       (draft ? `<span class="acts"><button type="button" class="tool-btn" id="drop-btn">취소</button><button type="button" class="tool-btn" id="again-btn">다시 만들기</button><button type="button" class="primary-btn" id="ok-btn">승인하고 저장</button></span>` : "") +
       `</div>` + (all.length ? `<ul>${bad.map(b => `<li class="bad">${esc(b.text)}</li>`).join("")}${old.map(b => `<li>${b.known ? "이미 정해진 근무라 그대로 둠" : "이번 달만 푼 조건"}: ${esc(b.text)}</li>`).join("")}</ul>` : "") +
-      (draft && tip ? `<ul><li>5일 연속이 이미 정해진 근무에서 이어져 반복돼요. '${esc(T.RULE_NAMES[tip])}'를 이번 달만 하루로 줄이면 없앨 수 있어요 <button type="button" class="tool-btn" data-relax="${tip}">줄이고 만들기</button></li></ul>` : "") +
+      (draft && tip ? `<ul><li>${R().runMax}일 연속이 이미 정해진 근무에서 이어져 반복돼요. '${esc(T.ruleName(tip, R(), S.names))}'를 이번 달만 하루로 줄이면 없앨 수 있어요 <button type="button" class="tool-btn" data-relax="${tip}">줄이고 만들기</button></li></ul>` : "") +
       (draft && saved() ? (diff.length
-        ? `<div class="t3-diff-box"><table class="t3-diff"><tr><th>날짜</th><th>근무자</th><th>기존 → 변경</th></tr>${diff.map(([d, p, a, b]) => `<tr><td>${T.md(d)} (${DOW[T.wd(d)]})</td><td>${esc(S.names[p])}</td><td>${a} → <b>${b}</b></td></tr>`).join("")}</table></div>`
+        ? `<div class="t3-diff-box"><table class="t3-diff"><tr><th>날짜</th><th>근무자</th><th>기존 → 변경</th></tr>${diff.map(([d, p, a, b]) => `<tr><td>${T.md(d)} (${DOW[T.wd(d)]})</td><td>${esc(S.names[p])}</td><td>${a || "없음"} → <b>${b || "없음"}</b></td></tr>`).join("")}</table></div>`
         : `<ul><li>저장된 근무표와 같아요</li></ul>`) : "");
   }
   $("report").addEventListener("click", async ev => {
     const id = ev.target.id, opt = ev.target.dataset.opt !== undefined ? impossible.options[ev.target.dataset.opt] : null;
     const free = ev.target.dataset.relax || (opt && opt.relax);
     if (free) { S.relax[S.ym] = [...new Set([...relax(), free])]; save(); make(newSeed()); }
+    else if (opt && opt.rules) { S.rules = opt.rules; save(); renderInput(); make(newSeed()); }
     else if (opt && opt.off !== undefined) { setOffs(offs().filter((_, i) => i !== opt.off)); make(newSeed()); }
     else if (id === "drop-btn") { draft = null; render(); }
     else if (id === "again-btn") make(seed + 1);
@@ -204,7 +250,7 @@
       if (bad.length && !(await ask(`조건을 어긴 곳이 ${bad.length}곳 있어요. 그래도 저장할까요?\n${bad.slice(0, 6).map(b => "• " + b.text).join("\n")}`, { ok: "저장", danger: true }))) return;
       const want = clone(draft);
       for (const d of Object.keys(S.fixed)) if (want[d]) S.fixed[d] = want[d];     // 고정된 날을 손으로 고쳤으면 고친 값으로
-      try { S.months[S.ym] = want; save(); } catch (err) { S = load(); toast(err.message); return; }
+      try { S.months[S.ym] = want; S.ruleOf[S.ym] = clone(draftR); save(); } catch (err) { S = load(); toast(err.message); return; }
       // 저장한 것을 다시 읽어 확인
       const back = saved(), good = back && T.monthDates(S.ym).every(d => same(back[d], want[d]));
       if (!good) { toast("저장한 내용이 달라요. 다시 저장해 주세요"); return; }
@@ -229,18 +275,18 @@
     $("dl-btn").disabled = !saved() || !!draft;     // 승인한 근무표만 내려받는다
     if (!days) { view.innerHTML = impossible ? "" : `<p class="t3-none">아직 만든 근무표가 없어요.</p>`; return; }
     const bad = new Set();
-    problems(days).filter(isNew).forEach(b => (b.who === null ? [0, 1, 2] : [b.who]).forEach(p => bad.add(b.date + p)));
+    problems(days).filter(isNew).forEach(b => (b.who === null ? S.names.map((_, p) => p) : [b.who]).forEach(p => bad.add(b.date + p)));
     const chg = new Set(diffRows().map(([d, p]) => d + p));
     const cell = (d, p) => {
       const k = days[d][p];
-      return `<td class="k-${k}${bad.has(d + p) ? " viol" : chg.has(d + p) ? " chg" : ""}"><select class="t3-sel" data-d="${d}" data-p="${p}" aria-label="${T.md(d)} ${esc(S.names[p])}">` +
-        T.KINDS.map(x => `<option${x === k ? " selected" : ""}>${x}</option>`).join("") + `</select></td>`;
+      return `<td class="k-${k || "none"}${bad.has(d + p) ? " viol" : chg.has(d + p) ? " chg" : ""}"><select class="t3-sel" data-d="${d}" data-p="${p}" aria-label="${T.md(d)} ${esc(S.names[p])}">` +
+        [...(k ? [] : [""]), ...T.KINDS].map(x => `<option${x === k ? " selected" : ""}>${x}</option>`).join("") + `</select></td>`;
     };
     view.innerHTML = asList ? listHtml(days, cell) : calHtml(days, cell);
   }
   function calHtml(days, cell) {
     const [y, m] = S.ym.split("-").map(Number), wcls = i => (i === 5 ? "sat" : i === 6 ? "sun" : "");
-    const st = T.stats({ ym: S.ym, days });
+    const st = T.stats({ ym: S.ym, days, count: S.names.length });
     const row = (label, k, cls) => `<tr><td class="${cls}">${label}</td>${st.map(x => `<td>${x[k]}</td>`).join("")}</tr>`;
     return `<div class="t3-title">${y}년 ${m}월 근무 캘린더</div>` +
       `<div class="t3-legend"><span>범례</span>${T.KINDS.map(k => `<span class="k-${k}">${k}</span>`).join("")}</div>` +
@@ -248,30 +294,30 @@
       `<thead><tr><th>주차</th><th>근무자</th>${"월화수목금토일".split("").map((t, i) => `<th class="${wcls(i)}">${t}</th>`).join("")}</tr></thead>` +
       T.weeksOf(S.ym).map((week, w) => {
         const out = d => !d.startsWith(S.ym);
-        return `<tbody><tr class="date"><td class="wk" rowspan="4">${w + 1}주차</td><td>날짜</td>${week.map((d, i) => `<td class="${wcls(i)}${out(d) ? " out" : ""}">${T.md(d)}</td>`).join("")}</tr>` +
+        return `<tbody><tr class="date"><td class="wk" rowspan="${S.names.length + 1}">${w + 1}주차</td><td>날짜</td>${week.map((d, i) => `<td class="${wcls(i)}${out(d) ? " out" : ""}">${T.md(d)}</td>`).join("")}</tr>` +
           S.names.map((n, p) => `<tr><td>${esc(n)}</td>${week.map(d => {
             if (!out(d)) return cell(d, p);
             const r = at(d);
-            return r ? `<td class="out k-${r[p]}">${r[p]}</td>` : `<td class="empty"></td>`;
+            return r && r[p] ? `<td class="out k-${r[p]}">${r[p]}</td>` : `<td class="empty"></td>`;
           }).join("")}</tr>`).join("") + `</tbody>`;
       }).join("") + `</table>` +
-      `<div class="t3-below"><table class="t3-sum"><thead><tr><th>구분</th>${S.names.map(n => `<th>${esc(n)}</th>`).join("")}</tr></thead><tbody>` +
+      `<div class="t3-below"><table class="t3-sum" style="width:${80 * (S.names.length + 1)}px"><thead><tr><th>구분</th>${S.names.map(n => `<th>${esc(n)}</th>`).join("")}</tr></thead><tbody>` +
       row("Day", "Day", "k-Day") + row("Night", "Night", "k-Night") + row("Middle", "Middle", "k-Middle") + row("X (휴무)", "X", "") + row("총 근무일", "work", "") +
-      `</tbody></table><div class="t3-rules"><h2>근무 규칙</h2><ul>${RULES(S.names).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div></div>`;
+      `</tbody></table><div class="t3-rules"><h2>근무 규칙</h2><ul>${T.ruleTexts(R(), S.names).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div></div>`;
   }
   function listHtml(days, cell) {
     const ds = T.monthDates(S.ym), weeks = T.weeksOf(S.ym);
-    return `<table class="t3-list"><colgroup>${[64, 64, 96, 96, 96, 64, 64].map(w => `<col style="width:${w}px">`).join("")}</colgroup>` +
+    return `<table class="t3-list" style="width:${256 + 96 * S.names.length}px"><colgroup>${[64, 64, ...S.names.map(() => 96), 64, 64].map(w => `<col style="width:${w}px">`).join("")}</colgroup>` +
       `<thead><tr><th>날짜</th><th>요일</th>${S.names.map(n => `<th>${esc(n)}</th>`).join("")}<th>주차</th><th>점검</th></tr></thead><tbody>` +
       ds.map(d => {
-        const r = days[d], y = days[T.addDays(d, -1)] || at(T.addDays(d, -1)), n = k => r.filter(x => x === k).length;
-        const ok = n("Day") === 1 && n("Night") === 1 && !r.some((k, p) => k === "Day" && y && y[p] === "Night");
-        return `<tr><td>${T.md(d)}</td><td>${DOW[T.wd(d)]}</td>${[0, 1, 2].map(p => cell(d, p)).join("")}<td>${weeks.findIndex(w => w.includes(d)) + 1}</td><td class="${ok ? "" : "ng"}">${ok ? "OK" : "확인"}</td></tr>`;
+        const r = days[d], y = days[T.addDays(d, -1)] || at(T.addDays(d, -1)), ok = T.dayOk(R(), d, r, y);
+        return `<tr><td>${T.md(d)}</td><td>${DOW[T.wd(d)]}</td>${S.names.map((_, p) => cell(d, p)).join("")}<td>${weeks.findIndex(w => w.includes(d)) + 1}</td><td class="${ok ? "" : "ng"}">${ok ? "OK" : "확인"}</td></tr>`;
       }).join("") + `</tbody></table>`;
   }
   $("view").addEventListener("change", ev => {
     const { d, p } = ev.target.dataset;
     if (!d) return;
+    if (!draft) draftR = clone(ruleSaved());
     draft = clone(shown());
     draft[d][p] = ev.target.value;
     if (saved() && !diffRows().length) draft = null;      // 원래대로 돌아옴
@@ -304,7 +350,7 @@
     try { await window.ThreeExcel.download(model()); }
     catch (err) { await ask("엑셀 파일을 만들지 못했습니다.\n" + err.message, { cancel: null }); }
   });
-  const model = () => ({ ym: S.ym, names: S.names, days: saved(), at, rules: RULES(S.names) });
+  const model = () => ({ ym: S.ym, names: S.names, days: saved(), at, rule: ruleSaved(), rules: T.ruleTexts(ruleSaved(), S.names) });
 
   /* ── 양식 붙여넣기: [입력] 부분을 읽어 칸을 채운다 ── */
   const WORD = { day: "Day", d: "Day", "오픈": "Day", night: "Night", n: "Night", "마감": "Night", middle: "Middle", m: "Middle", "미들": "Middle", x: "X", "휴무": "X", "휴": "X" };
@@ -315,14 +361,14 @@
     const nm = /근무자\s*[:：]\s*(.+)/.exec(text);
     if (nm) {
       const l = nm[1].split(/[,，、]/).map(t => t.trim()).filter(Boolean);
-      l.length === 3 ? (out.names = l) : err.push(`근무자는 3명이어야 해요 (찾은 사람 ${l.length}명)`);
+      l.length >= 3 && l.length <= S.names.length ? (out.names = [...l, ...S.names.slice(l.length)]) : err.push(`근무자는 ${S.names.length > 3 ? "3~" + S.names.length : 3}명이어야 해요 (찾은 사람 ${l.length}명)`);
     }
     const want = T.prev7(out.ym);
-    for (const m of text.matchAll(/^[ \t\-•*]*(\d{1,2})\/(\d{1,2})[ \t]*(?:\(([일월화수목금토])\))?[ \t]*[:：]?[ \t]*([^\s\/]+)[ \t]*\/[ \t]*([^\s\/]+)[ \t]*\/[ \t]*([^\s\/]+)/gm)) {
-      const d = want.find(x => T.md(x) === `${Number(m[1])}/${Number(m[2])}`), row = [m[4], m[5], m[6]].map(w => WORD[w.toLowerCase()]);
+    for (const m of text.matchAll(/^[ \t\-•*]*(\d{1,2})\/(\d{1,2})[ \t]*(?:\(([일월화수목금토])\))?[ \t]*[:：]?[ \t]*([^\s\/]+(?:[ \t]*\/[ \t]*[^\s\/]+){2,5})/gm)) {
+      const d = want.find(x => T.md(x) === `${Number(m[1])}/${Number(m[2])}`), row = m[4].split("/").map(w => WORD[w.trim().toLowerCase()]);
       if (!d) { err.push(`${m[1]}/${m[2]} 은 전월 마지막 7일이 아니에요`); continue; }
       if (m[3] && m[3] !== DOW[T.wd(d)]) err.push(`${T.md(d)} 은 ${DOW[T.wd(d)]}요일이에요 (적힌 요일: ${m[3]})`);
-      if (row.some(k => !k)) err.push(`${T.md(d)} 근무를 읽지 못했어요: ${m[4]} / ${m[5]} / ${m[6]}`); else out.prev[d] = row;
+      if (row.some(k => !k) || row.length > S.names.length) err.push(`${T.md(d)} 근무를 읽지 못했어요: ${m[4]}`); else out.prev[d] = row;
     }
     const miss = want.filter(d => !out.prev[d] && !known(d));
     if (miss.length) err.push(`전월 근무가 빠졌어요: ${miss.map(T.md).join(", ")}`);
@@ -332,7 +378,7 @@
       const m = /(\d{1,2})\/(\d{1,2})/.exec(t), rest = t.replace(/\d{1,2}\/\d{1,2}(\(.\))?/, "").replace(/휴무/, "").trim();
       const d = m && T.monthDates(out.ym).find(x => T.md(x) === `${Number(m[1])}/${Number(m[2])}`);
       let who = names.indexOf(rest);
-      if (who < 0) who = ["A", "B", "C"].indexOf(rest.toUpperCase());
+      if (who < 0) who = [...ABC].slice(0, names.length).indexOf(rest.toUpperCase());
       if (!d || who < 0) err.push(`지정 휴무를 읽지 못했어요: ${t}`); else out.offs.push({ date: d, who });
     }
     return { ...out, err };
@@ -346,7 +392,7 @@
     draft = null;
     impossible = null;
     S.ym = r.ym;
-    if (r.names && !r.names.every((n, i) => n === "근무자 " + "ABC"[i])) S.names = r.names;   // 양식의 '근무자 A' 는 자리 이름일 뿐
+    if (r.names && !r.names.every((n, i) => n === "근무자 " + ABC[i])) S.names = r.names;   // 양식의 '근무자 A' 는 자리 이름일 뿐
     Object.assign(S.prev, r.prev);
     S.offs[r.ym] = r.offs;
     save();

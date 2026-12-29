@@ -1,7 +1,7 @@
 {
   "name": "cs-shift-schedule",
   "productName": "CS근무표",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "description": "매장 근무표 — 데이터는 PC 안에만 저장하는 윈도우 프로그램",
   "main": "main.js",
