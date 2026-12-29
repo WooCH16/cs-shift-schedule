@@ -149,9 +149,10 @@
   });
   /* 조건 설정: 저장하면 다음에 만들 때부터 쓴다 */
   $("rule-btn").addEventListener("click", async () => {
-    const next = await window.ThreeRules.open(S.rules, S.names);
-    if (!next || same(next, S.rules)) return;
-    S.rules = next;
+    const r = await window.ThreeRules.open(S.rules, S.names, S.ym), more = r ? r.offs.filter(o => !(S.offs[o.date.slice(0, 7)] || []).some(x => same(x, o))) : [];
+    if (!r || (same(r.rules, S.rules) && !more.length)) return;
+    S.rules = r.rules;
+    for (const o of more) { const m = o.date.slice(0, 7); S.offs[m] = [...(S.offs[m] || []), o].sort((a, b) => (a.date < b.date ? -1 : 1)); }      // 1/5 휴무처럼 날짜로 쓴 것은 지정 휴무로
     save();
     impossible = null;
     renderInput();

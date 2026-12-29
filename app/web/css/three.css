@@ -98,3 +98,15 @@
 .c-line input[type="number"] { width: 58px; text-align: center; }
 .c-line [data-v]:disabled { opacity: .45; }
 .c-reset { margin-right: auto; }
+.c-talk { display: flex; gap: 6px; margin-top: 14px; }
+.c-talk, .c-hear, .c-like { flex: none; }
+.c-say { flex: 1; min-width: 0; height: 38px; font-size: 14px; }
+.c-hear { list-style: none; font-size: 13px; line-height: 1.7; font-weight: 700; color: #2f8a2f; }
+.c-hear li { margin-top: 4px; }
+.c-hear .bad { color: #c4271f; }
+.c-like { display: flex; flex-wrap: wrap; gap: 5px; max-height: 100px; overflow: auto; }
+.c-like:not(:empty) { margin-top: 8px; }
+.c-like button { border: 1px dashed var(--border); border-radius: 7px; background: none; font: inherit; font-size: 12.5px; color: var(--sub); padding: 3px 8px; cursor: pointer; }
+.c-like button:hover { border-color: var(--blue); color: var(--blue); }
+.c-more .c-edit { color: var(--text); font-weight: 700; padding: 2px 0; }
+.t3-chips .c-edit:hover { color: var(--blue); }
